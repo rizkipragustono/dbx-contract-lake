@@ -8,7 +8,7 @@ databricks_host = "https://dbc-fab55feb-8787.cloud.databricks.com"
 
 # Personal Access Token (PAT)
 # Generate via: Settings -> Developer -> Access tokens -> Generate new token
-databricks_token = "dapic79c32e9359ec228e33f7b47a23a3ec6"
+databricks_token = ""
 
 # Workspace Upload Directory
 workspace_dir = "/Shared/DBX_data_contract_local"
