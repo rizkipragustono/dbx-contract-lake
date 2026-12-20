@@ -1,0 +1,139 @@
+# =============================================================================
+# DATA CONTRACT: GTech OMS Transaction Detail (Bronze)
+# Aligned with MAA BigQuery Migration FSD Sections 5.5, 6.12, and 6.14
+# =============================================================================
+
+contract_id: gtech.oms_transaction_detail
+contract_version: 1.0.0
+status: active
+owner: MAA Digital Commerce IT Team
+source_name: GTech Impala / CODEX (OMS)
+source_type: file
+
+global:
+  catalog: map_pulse_maa_digital_prod
+  layer: bronze
+  open_format: delta
+  timezone: Asia/Jakarta
+  metadata_columns:
+    - run_id
+    - processed_timestamp
+    - source_system
+    - country_code
+    - brand_code
+    - business_key_hash
+    - valid_from
+    - valid_to
+    - is_current
+    - is_anomaly
+    - anomaly_reason
+    - is_quarantined
+  connection:
+    location: s3://map-pulse-maa-landing-prod/gtech/oms/
+    file:
+      format: csv
+      header: true
+      quote_char: "\""
+      quoted_newlines: true
+      delimiter: ","
+
+tables:
+  - table: codex_oms_transaction_detail_codex
+    country: ID
+    brand:
+      from_column: brand_code
+    concept:
+      from_column: concept_code
+    source_object: oms_transaction_detail_codex_{YYYYMMDD}.csv
+    business_key:
+      - order_code
+      - external_order_item_code
+    load:
+      read: window
+      window:
+        column: create_time
+        start: "min(create_time) in file"
+        end: null
+      write: overwrite
+      frequency: every 3 hours
+    
+    # Governed Expectation names referencing gold.dq_rule
+    expectations:
+      - batch_not_empty
+      - schema_columns_present
+      - run_metadata_populated
+      - business_key_not_null
+      - source_timestamp_parseable
+      - partition_window_present
+      - row_count_within_drift
+
+    # Source schema definitions with data classification and governed tags
+    columns:
+      - name: org_code
+        type: BIGINT
+        nullable: true
+        classification: Public
+      - name: tenant_code
+        type: BIGINT
+        nullable: true
+        classification: Public
+      - name: domain_code
+        type: STRING
+        nullable: true
+        classification: Public
+      - name: order_code
+        type: BIGINT
+        nullable: false
+        classification: Confidential
+      - name: external_order_item_code
+        type: STRING
+        nullable: false
+        classification: Confidential
+      - name: brand_code
+        type: STRING
+        nullable: false
+        classification: Public
+      - name: brand_name
+        type: STRING
+        nullable: true
+        classification: Public
+      - name: concept_code
+        type: STRING
+        nullable: false
+        classification: Public
+      - name: create_time
+        type: STRING
+        nullable: false
+        classification: Public
+      - name: quantity
+        type: INT
+        nullable: true
+        classification: Confidential
+      - name: item_price
+        type: DECIMAL(18, 2)
+        nullable: true
+        classification: Confidential
+      - name: paid_amount
+        type: DECIMAL(18, 2)
+        nullable: true
+        classification: Confidential
+      - name: order_status
+        type: STRING
+        nullable: true
+        classification: Public
+      - name: cancel_remark
+        type: STRING
+        nullable: true
+        classification: Restricted
+        tag: pii_freetext
+      - name: customer_email
+        type: STRING
+        nullable: true
+        classification: Restricted
+        tag: pii_email
+      - name: customer_phone
+        type: STRING
+        nullable: true
+        classification: Restricted
+        tag: pii_phone
+
